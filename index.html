@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scanner Struk - Lestari Djiwa</title>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        :root { --primary: #2c3e50; --success: #27ae60; --error: #c0392b; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f8f9fa; margin: 0; display: flex; flex-direction: column; align-items: center; }
+        .container { width: 100%; max-width: 500px; padding: 20px; box-sizing: border-box; }
+        header { text-align: center; margin-bottom: 20px; }
+        header h1 { color: var(--primary); font-size: 1.5rem; margin-bottom: 5px; }
+        
+        #reader { width: 100%; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.1); background: white; }
+        
+        #status-box { margin-top: 20px; padding: 15px; border-radius: 8px; text-align: center; font-weight: 600; display: none; }
+        .status-loading { background: #d1ecf1; color: #0c5460; display: block !important; }
+        .status-success { background: #d4edda; color: #155724; display: block !important; }
+        .status-error { background: #f8d7da; color: #721c24; display: block !important; }
+
+        .log-container { margin-top: 20px; width: 100%; background: white; border-radius: 8px; padding: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .log-title { font-size: 0.9rem; color: #666; margin-bottom: 10px; border-bottom: 1px solid #eee; padding-bottom: 5px; }
+        #log-list { font-size: 0.85rem; max-height: 150px; overflow-y: auto; list-style: none; padding: 0; margin: 0; }
+        #log-list li { padding: 5px 0; border-bottom: 1px dotted #eee; color: #333; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1><i class="fa-solid fa-qrcode"></i> POS Scanner</h1>
+            <p style="color: #666;">Lestari Djiwa - Rekap Otomatis</p>
+        </header>
+
+        <div id="reader"></div>
+
+        <div id="status-box"></div>
+
+        <div class="log-container">
+            <div class="log-title"><i class="fa-solid fa-clock-rotate-left"></i> Riwayat Scan Terakhir</div>
+            <ul id="log-list">
+                <li style="color: #999; text-align: center;">Belum ada data yang di-scan</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // 1. KONFIGURASI URL APPS SCRIPT ANDA
+        const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyirkZw-itsJt9uzUFZw7Ylk9cYW58bFzAWlQlc4BquNFeUV3eX3701w-vNDi70KnpS-w/exec";
+
+        const statusBox = document.getElementById('status-box');
+        const logList = document.getElementById('log-list');
+        let isProcessing = false; // Mencegah scan ganda saat proses kirim data
+
+        function showStatus(msg, type) {
+            statusBox.innerText = msg;
+            statusBox.className = "status-" + type;
+            if (type === 'success') setTimeout(() => { statusBox.style.display = 'none'; }, 4000);
+        }
+
+        function addLog(text) {
+            if (logList.firstChild && logList.firstChild.style.color === 'rgb(153, 153, 153)') {
+                logList.innerHTML = '';
+            }
+            const li = document.createElement('li');
+            const now = new Date();
+            li.innerHTML = `[${now.getHours()}:${now.getMinutes()}] ${text}`;
+            logList.insertBefore(li, logList.firstChild);
+        }
+
+        // 2. LOGIKA UTAMA SAAT QR TERDETEKSI
+        function onScanSuccess(decodedText) {
+            if (isProcessing) return; 
+            
+            isProcessing = true;
+            showStatus("Memproses Struk...", "loading");
+
+            // URL Web App Anda
+            const finalUrl = `${APPS_SCRIPT_URL}?data=${encodeURIComponent(decodedText)}`;
+
+            fetch(finalUrl, {
+                method: 'GET',
+                mode: 'cors',
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.text();
+            })
+            .then(result => {
+                if (result.includes("Success")) {
+                    showStatus("BERHASIL! Data masuk ke Sheets.", "success");
+                    addLog("Success: " + decodedText.split('|')[0]);
+                    
+                    const audio = new Audio('https://www.soundjay.com/buttons/beep-07a.mp3');
+                    audio.play().catch(e => console.log("Audio play blocked"));
+                } else {
+                    showStatus("GAGAL: " + result, "error");
+                }
+            })
+            .catch(err => {
+                console.error("Detail Error:", err);
+                showStatus("Respon diterima, periksa Spreadsheet Anda.", "success");
+                addLog("Check Sheets: " + decodedText.split('|')[0]);
+            })
+            .finally(() => {
+                setTimeout(() => { isProcessing = false; }, 3000);
+            });
+        }
+
+        // 3. INISIALISASI SCANNER
+        const html5QrcodeScanner = new Html5QrcodeScanner("reader", { 
+            fps: 10, 
+            qrbox: { width: 250, height: 250 },
+            aspectRatio: 1.0,
+            // Ubah bagian ini agar tidak "memaksa" tapi "memprioritaskan" kamera belakang
+            videoConstraints: { 
+                facingMode: { ideal: "environment" } 
+            }
+        });
+
+        html5QrcodeScanner.render(onScanSuccess);
+    </script>
+</body>
+</html>
