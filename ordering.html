@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Kedai Lestari Djiwa - Order</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config={theme:{extend:{fontFamily:{display:['Playfair Display','serif'],body:['DM Sans','sans-serif']}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;900&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+/* Menyesuaikan warna dengan poster Lestari Djiwa (Hijau Tua & Krem) */
+:root{
+  --primary:#093A2E; 
+  --primary-light:#155948;
+  --primary-dark:#05241C;
+  --accent:#E31C1B; 
+  --accent-light:#FF3333;
+  --bg:#F2EBCD;
+  --bg-dark:#E3DAB8;
+  --card:#FFFFFF;
+  --border:#D3CAA3;
+  --fg:#1C1917;
+  --muted:#665D46;
+  --danger:#E31C1B;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--fg);margin:0;overflow-x:hidden;min-height:100vh;min-height:100dvh}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+
+/* Step transitions */
+.step{display:none;min-height:100vh;min-height:100dvh;flex-direction:column}
+.step.active{display:flex;animation:stepIn .35s ease}
+@keyframes stepIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+/* Category tabs */
+.cat-tabs{display:flex;gap:8px;overflow-x:auto;padding:0 16px;scrollbar-width:none;-ms-overflow-style:none}
+.cat-tabs::-webkit-scrollbar{display:none}
+.cat-tab{flex-shrink:0;padding:8px 18px;border-radius:50px;font-size:13px;font-weight:600;cursor:pointer;transition:all .25s;border:1.5px solid var(--border);background:var(--card);color:var(--muted);white-space:nowrap}
+.cat-tab.active{background:var(--primary);color:#fff;border-color:var(--primary);box-shadow:0 4px 14px rgba(9,58,46,.35)}
+.cat-tab:hover:not(.active){border-color:var(--primary);color:var(--primary)}
+
+/* Menu card */
+.menu-card{background:var(--card);border-radius:16px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.05);transition:transform .2s,box-shadow .2s;border:1px solid var(--border)}
+.menu-card:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,.08)}
+.menu-card .card-img{position:relative;height:130px;overflow:hidden;background:#093A2E;}
+.menu-card .card-img img{width:100%;height:100%;object-fit:cover;transition:transform .4s;opacity:0.8;}
+.menu-card:hover .card-img img{transform:scale(1.06)}
+.menu-card .card-img .overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.6) 0%,transparent 70%)}
+.menu-card .badge{position:absolute;top:10px;left:10px;background:var(--accent);color:#fff;font-size:10px;font-weight:900;padding:4px 10px;border-radius:50px;letter-spacing:1px;text-transform:uppercase;box-shadow:0 2px 8px rgba(227,28,27,0.4)}
+
+/* Quantity controls */
+.qty-controls{display:flex;align-items:center;gap:0;background:var(--primary);border-radius:10px;overflow:hidden;height:36px;min-width:100px}
+.qty-btn{width:36px;height:36px;display:flex;align-items:center;justify-content:center;background:transparent;border:none;color:#fff;font-size:16px;cursor:pointer;transition:background .2s}
+.qty-btn:hover{background:var(--primary-light)}
+.qty-val{flex:1;text-align:center;color:#fff;font-weight:700;font-size:14px;min-width:28px}
+
+/* Add button */
+.add-btn{background:var(--primary);color:#fff;border:none;padding:8px 18px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;font-family:inherit}
+.add-btn:hover{background:var(--primary-light);transform:scale(1.04)}
+.add-btn:active{transform:scale(.97)}
+
+/* Bottom cart bar */
+.cart-bar{position:fixed;bottom:0;left:0;right:0;background:var(--primary-dark);color:#fff;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;z-index:100;transform:translateY(100%);transition:transform .35s cubic-bezier(.4,0,.2,1);box-shadow:0 -4px 20px rgba(0,0,0,.2)}
+.cart-bar.show{transform:translateY(0)}
+.cart-bar .cart-info{display:flex;align-items:center;gap:12px}
+.cart-bar .cart-count{background:var(--accent);width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.cart-bar .view-btn{background:var(--accent);color:#fff;border:none;padding:10px 24px;border-radius:12px;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;transition:background .2s}
+.cart-bar .view-btn:hover{background:var(--accent-light)}
+
+/* Cart item row */
+.cart-item{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--border)}
+.cart-item:last-child{border-bottom:none}
+.cart-item .item-img{width:60px;height:60px;border-radius:10px;object-fit:cover;flex-shrink:0;background:var(--primary)}
+
+/* Payment section */
+.qr-wrapper{background:#fff;border-radius:16px;padding:24px;box-shadow:0 4px 20px rgba(0,0,0,.06);border:2px dashed var(--border);display:inline-block}
+.qr-wrapper canvas,.qr-wrapper img{border-radius:4px}
+
+/* Receipt / Struk */
+.receipt{background:#FFF8EE;border:1px dashed #C4A67A;border-radius:12px;padding:28px 20px;max-width:380px;margin:0 auto;position:relative;font-family:'Courier New',monospace;font-size:13px;color:#2C2418;line-height:1.6}
+.receipt::before,.receipt::after{content:'';position:absolute;left:0;right:0;height:12px;background:repeating-linear-gradient(135deg,#FFF8EE 0px,#FFF8EE 6px,var(--bg) 6px,var(--bg) 7px,var(--bg) 8px,#FFF8EE 8px,#FFF8EE 14px)}
+.receipt::before{top:-6px}
+.receipt::after{bottom:-6px}
+.receipt .dashed{border-top:1px dashed #C4A67A;margin:10px 0}
+
+/* Success checkmark */
+.success-circle{width:100px;height:100px;border-radius:50%;background:var(--primary);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;animation:popIn .5s cubic-bezier(.175,.885,.32,1.275)}
+.success-circle i{color:#fff;font-size:44px;animation:checkPop .4s .3s ease both}
+@keyframes popIn{0%{transform:scale(0);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes checkPop{0%{transform:scale(0) rotate(-10deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
+
+/* Toast */
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-100px);background:var(--primary-dark);color:#fff;padding:12px 24px;border-radius:12px;font-size:14px;font-weight:600;z-index:999;transition:transform .4s cubic-bezier(.4,0,.2,1);box-shadow:0 8px 24px rgba(0,0,0,.2);white-space:nowrap}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+/* Misc */
+.glass{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.no-scrollbar{scrollbar-width:none;-ms-overflow-style:none}
+.no-scrollbar::-webkit-scrollbar{display:none}
+
+@media(prefers-reduced-motion:reduce){
+    *{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body class="font-body">
+
+<div id="toast" class="toast"><i class="fas fa-check-circle mr-2"></i><span id="toast-msg"></span></div>
+
+<div id="step-menu" class="step active">
+  <header class="sticky top-0 z-50 glass bg-[var(--bg)]/90 border-b border-[var(--border)]">
+    <div class="px-4 pt-3 pb-2">
+      <div class="flex items-center justify-between mb-2">
+        <div>
+          <h1 class="font-display text-2xl font-black text-[var(--primary-dark)] leading-tight tracking-tight uppercase">Lestari Djiwa</h1>
+          <p class="text-xs font-bold text-[var(--muted)] mt-0.5">TJITA RASA OTENTIK</p>
+        </div>
+        <div class="flex items-center gap-2 bg-white rounded-xl px-3 py-2 shadow-sm">
+          <i class="fas fa-chair text-[var(--primary)] text-sm"></i>
+          <div class="flex items-center gap-1">
+            <button onclick="changeTable(-1)" class="w-6 h-6 rounded-full border border-[var(--border)] flex items-center justify-center text-xs text-[var(--muted)] hover:text-[var(--primary)] cursor-pointer"><i class="fas fa-minus" style="font-size:8px"></i></button>
+            <span id="table-num" class="text-sm font-bold text-[var(--primary-dark)] w-6 text-center">1</span>
+            <button onclick="changeTable(1)" class="w-6 h-6 rounded-full border border-[var(--border)] flex items-center justify-center text-xs text-[var(--muted)] hover:text-[var(--primary)] cursor-pointer"><i class="fas fa-plus" style="font-size:8px"></i></button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="cat-tabs pb-3" id="cat-tabs"></div>
+  </header>
+
+  <div class="px-4 pt-3 pb-1">
+    <div class="relative">
+      <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] text-sm"></i>
+      <input type="text" id="search-input" placeholder="Cari Nasi Kemangi, Minuman..." class="w-full pl-10 pr-4 py-2.5 bg-[var(--card)] border border-[var(--border)] rounded-xl text-sm focus:outline-none focus:border-[var(--primary)] transition font-body shadow-sm" oninput="filterMenu()">
+    </div>
+    
+    <div class="mt-3 p-3 bg-red-50 rounded-xl border border-red-100 flex items-center gap-2">
+      <i class="fas fa-fire text-red-500"></i>
+      <p class="text-xs font-medium text-red-800">Tersedia: <strong>Sambel Ijo</strong>, <strong>Sambel Kemangi</strong>, dan <strong>Sambel Korek</strong>. Tulis di Catatan!</p>
+    </div>
+  </div>
+
+  <div class="flex-1 px-4 pt-3 pb-28 overflow-y-auto no-scrollbar" id="menu-grid"></div>
+
+  <div class="cart-bar" id="cart-bar">
+    <div class="cart-info">
+      <div class="cart-count" id="bar-count">0</div>
+      <div>
+        <div class="text-sm font-semibold" id="bar-total">Rp 0</div>
+        <div class="text-[10px] text-white/80" id="bar-items">0 item dipesan</div>
+      </div>
+    </div>
+    <button class="view-btn" onclick="goToStep('cart')">
+      <i class="fas fa-receipt mr-1"></i> Lihat Pesanan
+    </button>
+  </div>
+</div>
+
+<div id="step-cart" class="step">
+  <header class="sticky top-0 z-50 bg-[var(--bg)]/90 glass border-b border-[var(--border)] px-4 py-3 flex items-center gap-3">
+    <button onclick="goToStep('menu')" class="w-10 h-10 rounded-xl bg-white flex items-center justify-center text-[var(--primary)] cursor-pointer shadow-sm"><i class="fas fa-arrow-left"></i></button>
+    <div>
+      <h2 class="font-display text-lg font-bold text-[var(--primary-dark)]">Pesanan Anda</h2>
+      <p class="text-xs font-medium text-[var(--muted)]" id="cart-table-info">Meja 1</p>
+    </div>
+  </header>
+  <div class="flex-1 px-4 pt-4 pb-36 overflow-y-auto no-scrollbar" id="cart-items-container"></div>
+  <div class="fixed bottom-0 left-0 right-0 bg-white border-t border-[var(--border)] px-4 py-4 z-50" id="cart-footer">
+    <div class="flex justify-between text-sm text-[var(--muted)] mb-1">
+      <span>Subtotal</span><span id="cart-subtotal">Rp 0</span>
+    </div>
+    <div class="flex justify-between text-lg font-bold text-[var(--fg)] mt-2 pt-2 border-t border-[var(--border)]">
+      <span>Total Akhir</span><span id="cart-total" class="text-[var(--primary)]">Rp 0</span>
+    </div>
+    <div class="mt-3 relative">
+      <i class="fas fa-pen text-xs text-[var(--muted)] absolute left-3 top-1/2 -translate-y-1/2"></i>
+      <input type="text" id="order-notes" placeholder="Catatan (Cth: Sambel Korek, Tidak Pedas)" class="w-full pl-9 pr-4 py-2.5 bg-[var(--bg)] border border-[var(--border)] rounded-xl text-sm focus:outline-none focus:border-[var(--primary)] transition font-body">
+    </div>
+    <button onclick="goToStep('payment')" class="w-full mt-3 bg-[var(--primary)] text-white py-4 rounded-xl font-bold text-base cursor-pointer hover:bg-[var(--primary-light)] transition active:scale-[.98] flex items-center justify-center gap-2" id="btn-bayar">
+      <i class="fas fa-qrcode"></i> Bayar Sekarang
+    </button>
+  </div>
+</div>
+
+<div id="step-payment" class="step">
+  <header class="sticky top-0 z-50 bg-[var(--bg)]/90 glass border-b border-[var(--border)] px-4 py-3 flex items-center gap-3">
+    <button onclick="goToStep('cart')" class="w-10 h-10 rounded-xl bg-white flex items-center justify-center text-[var(--primary)] shadow-sm"><i class="fas fa-arrow-left"></i></button>
+    <div>
+      <h2 class="font-display text-lg font-bold text-[var(--primary-dark)]">Pembayaran</h2>
+      <p class="text-xs font-medium text-[var(--muted)]">Scan QR untuk membayar</p>
+    </div>
+  </header>
+  <div class="flex-1 px-4 pt-6 pb-36 overflow-y-auto no-scrollbar">
+    <div class="bg-white rounded-2xl p-5 border border-[var(--border)] mb-6 shadow-sm" id="payment-summary"></div>
+    <div class="text-center">
+      <p class="text-sm font-bold text-[var(--fg)] mb-4">Scan QR Code di Kasir</p>
+      <div class="qr-wrapper mx-auto mb-4" id="qr-code"></div>
+      <p class="text-xs font-medium text-[var(--muted)] mb-1">No. Pesanan: <strong id="pay-order-no" class="text-[var(--fg)]"></strong></p>
+      <p class="text-xs font-medium text-[var(--muted)]">Total: <strong id="pay-total" class="text-[var(--primary)] font-bold"></strong></p>
+    </div>
+  </div>
+  <div class="fixed bottom-0 left-0 right-0 bg-white border-t border-[var(--border)] px-4 py-4 z-50">
+    <button onclick="confirmPayment()" class="w-full bg-[var(--accent)] text-white py-4 rounded-xl font-bold text-base cursor-pointer hover:bg-[var(--accent-light)] transition active:scale-[.98] flex items-center justify-center gap-2">
+      <i class="fas fa-check-circle"></i> Selesai Membayar
+    </button>
+  </div>
+</div>
+
+<div id="step-success" class="step">
+  <div class="flex-1 px-4 pt-10 pb-8 overflow-y-auto no-scrollbar">
+    <div class="text-center mb-6">
+      <div class="success-circle">
+        <i class="fas fa-check"></i>
+      </div>
+      <h2 class="font-display text-2xl font-bold text-[var(--primary-dark)] mt-2">Pesanan Berhasil</h2>
+      <p class="text-sm font-medium text-[var(--muted)] mt-1">Pesanan Anda segera dihidangkan!</p>
+    </div>
+    <div id="receipt-container"></div>
+    <div class="text-center mt-6 pb-6">
+      <button onclick="finishOrder()" class="bg-[var(--primary)] text-white px-12 py-4 rounded-xl font-bold text-base cursor-pointer hover:bg-[var(--primary-light)] transition active:scale-[.98]">
+        <i class="fas fa-home mr-2"></i> Kembali ke Menu
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================
+   DATA MENU LESTARI DJIWA (Sesuai Gambar)
+   ============================ */
+const menuData = {
+  nasi_kemangi: {
+    name: 'Nasi Kemangi', icon: 'fa-leaf',
+    items: [
+      { id:'nk_t', name:'Nasi Kemangi Telor', price:12000, desc:'Include Telor Dadar', img:'1Ndf4c6r4UuG_f_eQ7nm3bhdnxojV6yz7' },
+      { id:'nk_ap_t', name:'Nasi Kemangi Ayam Paprika', price:21500, desc:'Include Telor Dadar', img:'1KCQHRgtXeqarWLEl97TB22zvZ6cNHFpe' },
+      { id:'nk_ts_t', name:'Nasi Kemangi Tongkol Suwir', price:21500, desc:'Include Telor Dadar', img:'1E_eKQDu29hZm6Gg_PFNZldRgfPHOorBF' },
+      { id:'nk_bs_t', name:'Nasi Kemangi Beef Slice', price:24500, desc:'Include Telor Dadar', img:'1zDOii57IC411hgCzZZQWcmseZEA6nM8q' },
+      { id:'nk_kg_t', name:'Nasi Kemangi Kulit Goreng', price:24500, desc:'Include Telor Dadar', img:'1UOSZKXr6xA3p7hue2xmAJnER7n2Qm_DH' },
+      { id:'nk_ap', name:'Nasi Kemangi Ayam Paprika (Tanpa Telor)', price:18500, desc:'Tanpa Telor', img:'1X5Jq_8RZeFX0c5uB_ljZLR1j3-IUr2Fp' },
+      { id:'nk_ts', name:'Nasi Kemangi Tongkol Suwir (Tanpa Telor)', price:18500, desc:'Tanpa Telor', img:'1DiVtTY9SnimzrphrGHMp0qmN-wmKea81' },
+      { id:'nk_bs', name:'Nasi Kemangi Beef Slice (Tanpa Telor)', price:21500, desc:'Tanpa Telor', img:'1anhLgSDWNnRtdG5VnA8kt-Cu0rGGK0Fx' },
+      { id:'nk_kg', name:'Nasi Kemangi Kulit Goreng (Tanpa Telor)', price:21500, desc:'Tanpa Telor', img:'1ApFbnhBdo1BkxNgs4Mc69UY4ESlVOJTs' },
+      { id:'nk_sbm', name:'Nasi Kemangi Sayap Bakar Madu', price:25000, desc:'Menu Spesial Baru', badge:'NEW', img:'1ju7t6PLckr9HAQFAdJG8-RdQLDf0K0Ka' },
+    ]
+  },
+  nasi_pedas: {
+    name: 'Nasi Pedas', icon: 'fa-pepper-hot',
+    items: [
+      { id:'np_t', name:'Nasi Pedas Telor', price:12500, desc:'Include Telor Dadar', badge:'', img:'1NnCBmJNmHEhrSQsTzevMfAS5v9mbf4_0' },
+      { id:'np_ap_t', name:'Nasi Pedas Ayam Paprika', price:22000, desc:'Include Telor Dadar', badge:'', img:'18nrtmEvDQAC3bQvsZjzjvfUi0U0Cf205' },
+      { id:'np_ts_t', name:'Nasi Pedas Tongkol Suwir', price:22000, desc:'Include Telor Dadar', badge:'', img:'1S1vHXS-5j2RbaMeq5u0e_tI9glM8uGbc' },
+      { id:'np_bs_t', name:'Nasi Pedas Beef Slice', price:25000, desc:'Include Telor Dadar', badge:'', img:'1G3gZNFWxN4Ru5xE09eUdqRwv2QJKunSI' },
+      { id:'np_kg_t', name:'Nasi Pedas Kulit Goreng', price:25000, desc:'Include Telor Dadar', badge:'', img:'1d3GQiqnFMvEeWStbWAlEl9eZ8MkhVpmG' },
+      { id:'np_ap', name:'Nasi Pedas Ayam Paprika (Tanpa Telor)', price:19000, desc:'Tanpa Telor', badge:'', img:'1ozvETy8_XW1XMr1M8Rv4lbXZRguLAjWh' },
+      { id:'np_ts', name:'Nasi Pedas Tongkol Suwir (Tanpa Telor)', price:19000, desc:'Tanpa Telor', badge:'', img:'1XkRbn8tKjAczQ8d-XGAyuvZlD1ajbMMs' },
+      { id:'np_bs', name:'Nasi Pedas Beef Slice (Tanpa Telor)', price:22000, desc:'Tanpa Telor', badge:'', img:'1j7XKGMASdQ9WTVweMr09ItwIftbpxLx8' },
+      { id:'np_kg', name:'Nasi Pedas Kulit Goreng (Tanpa Telor)', price:22000, desc:'Tanpa Telor', badge:'', img:'1b6kvwRVdbGlyNXCzMDK-NFtYjPefBia_' },
+      { id:'np_sbm', name:'Nasi Pedas Sayap Bakar Madu', price:25500, desc:'Menu Spesial Baru', badge:'NEW', img:'1XkM-wWx8WCaQ2DtfYU38GLYDMRf4wsdU' },
+    ]
+  },
+  tambahan: {
+    name: 'Menu Tambahan', icon: 'fa-plus-circle',
+    items: [
+      { id:'mt_skj', name:'Sate Kulit Jumbo', price:14000, desc:'★★★', badge:'JUMBO', img:'1mB8PCyZTdm0_iSNippnYlJrwJ20eAQIv' },
+      { id:'mt_kg', name:'Kulit Goreng', price:14000, desc:'Ekstra kulit goreng', badge:'', img:'1ZhOoasA3LEt1wlBSGM15yMZ0xU9CPQaF' },
+      { id:'mt_bs', name:'Beef Slice', price:14000, desc:'Ekstra beef slice', badge:'', img:'1-g4ezxf_5r8rSAKLsCRoyQykbusb4Tpx' },
+      { id:'mt_ap', name:'Ayam Paprika', price:11000, desc:'Ekstra ayam paprika', badge:'', img:'1nTMY_GmC708MTHmKhma97faSzOU_Dxeb' },
+      { id:'mt_ts', name:'Tongkol Suwir', price:11000, desc:'Ekstra tongkol suwir', badge:'', img:'15nM-QsjpdazXbu5n3tT_w6EL1GbK2QLu' },
+      { id:'mt_td', name:'Telur Dadar', price:5000, desc:'Ekstra telur dadar', badge:'', img:'1yiTWcaMBvizWPm6CViuaIt7apoFrpzZm' },
+      { id:'mt_bg', name:'Bakwan Goreng', price:4000, desc:'Gorengan renyah', badge:'', img:'1A4iBHAZs8P2XWvapSnFO7Gui0tyan8JC' },
+      { id:'mt_s', name:'Sambel', price:4000, desc:'Pilih: Ijo / Kemangi / Korek', badge:'', img:'1Ae-1f39oj_WxTTLM094ikPNhSGvjTOoO' },
+      { id:'mt_nkp', name:'Nasi Putih (Kemangi)', price:5000, desc:'Ekstra nasi putih', badge:'', img:'1AiePOpRC682oK9gG8ZQEMouLJUtXIf2p' },
+      { id:'mt_nkp', name:'Nasi Pedas (Kemangi)', price:5000, desc:'Ekstra nasi putih', badge:'', img:'14bKa4jBn491yrQVmq8SlX67QU2-so2vv' },
+      { id:'mt_k', name:'Kerupuk (3 Pcs)', price:2000, desc:'Kerupuk pelengkap', badge:'', img:'1mLWiL4-u7nFxaTWhsMKdiHPCtdBDE3bL' },
+    ]
+  },
+  minuman: {
+    name: 'Minuman', icon: 'fa-glass-water',
+    items: [
+      { id:'mn_am', name:'Air Mineral', price:5000, desc:'Dingin / Biasa', badge:'', img:'1xNPL5aCCQ4ce8ojViEqkKMU6oaz8s1ND' },
+      { id:'mn_tj', name:'Es Teh Jumbo', price:6000, desc:'Porsi besar menyegarkan', badge:'', img:'10tVYDyuogapw47rPt1GUJSY9gIwABxWd' },
+      { id:'mn_jn', name:'Es Jeruk Nipis', price:7000, desc:'Segar asam manis', badge:'', img:'1Ox_j3m6ZN0oZ0OC4ZfcCSfde2PhloHcU' },
+      { id:'mn_lt', name:'Es Lemon Tea', price:8000, desc:'Teh lemon segar', badge:'', img:'1Aunmh9B7dD-wXd59sGToIgdub6v5Q0-u' },
+      { id:'mn_tl', name:'Es Teh Leci', price:10000, desc:'Teh rasa leci', badge:'', img:'1SV2H99qCuU0yUJmQjS4PPlyzKx-YBO7o' },
+      { id:'mn_tsg', name:'Es Teh Susu Gurih', price:15000, desc:'Creamy & Gurih', badge:'', img:'1iGv85E1FJ-1rZLoOUlEXmFlKRpcMjhwZ' },
+    ]
+  }
+};
+
+/* ============================
+   STATE & LOGIC
+   ============================ */
+let cart = {};          
+let tableNum = 1;
+let activeCat = 'nasi_kemangi'; // Default tab pertama
+let orderNo = '';
+let searchQuery = '';
+
+function formatRp(n) {
+  return 'Rp ' + Math.round(n).toLocaleString('id-ID');
+}
+
+function getAllItems() {
+  const all = [];
+  for (const cat of Object.values(menuData)) {
+    for (const item of cat.items) all.push({ ...item, category: cat.name });
+  }
+  return all;
+}
+
+function getItemById(id) {
+  for (const cat of Object.values(menuData)) {
+    const found = cat.items.find(i => i.id === id);
+    if (found) return found;
+  }
+  return null;
+}
+
+function getCartCount() {
+  return Object.values(cart).reduce((s, q) => s + q, 0);
+}
+
+function getCartTotal() {
+  let total = 0;
+  for (const [id, qty] of Object.entries(cart)) {
+    const item = getItemById(id);
+    if (item) total += item.price * qty;
+  }
+  return total; // Harga di menu aslinya sudah termasuk pajak (net)
+}
+
+function generateOrderNo() {
+  const rnd = String(Math.floor(Math.random() * 1000)).padStart(3, '0');
+  return `LD-${rnd}`;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function changeTable(delta) {
+  tableNum = Math.max(1, Math.min(99, tableNum + delta));
+  document.getElementById('table-num').textContent = tableNum;
+}
+
+/* RENDER: CATEGORY TABS */
+function renderCatTabs() {
+  const container = document.getElementById('cat-tabs');
+  container.innerHTML = '';
+  for (const [key, cat] of Object.entries(menuData)) {
+    const tab = document.createElement('div');
+    tab.className = `cat-tab${key === activeCat ? ' active' : ''}`;
+    tab.innerHTML = `<i class="fas ${cat.icon} mr-1.5"></i>${cat.name}`;
+    tab.onclick = () => { activeCat = key; searchQuery = ''; document.getElementById('search-input').value = ''; renderCatTabs(); renderMenu(); };
+    container.appendChild(tab);
+  }
+}
+
+/* RENDER: MENU GRID */
+function renderMenu() {
+  const grid = document.getElementById('menu-grid');
+  let items = [];
+  
+  if (searchQuery.trim()) {
+    const q = searchQuery.toLowerCase();
+    items = getAllItems().filter(i => i.name.toLowerCase().includes(q) || i.desc.toLowerCase().includes(q));
+  } else {
+    const cat = menuData[activeCat];
+    if (cat) items = cat.items.map(i => ({ ...i, category: cat.name }));
+  }
+
+  if (items.length === 0) {
+    grid.innerHTML = `
+      <div class="text-center py-16">
+        <i class="fas fa-search text-4xl text-[var(--border)] mb-3"></i>
+        <p class="text-[var(--muted)] text-sm font-medium">Menu tidak ditemukan</p>
+      </div>`;
+    return;
+  }
+
+  grid.innerHTML = `<div class="grid grid-cols-2 gap-3">${items.map(item => renderMenuCard(item)).join('')}</div>`;
+  attachMenuEvents();
+}
+
+function renderMenuCard(item) {
+  const qty = cart[item.id] || 0;
+  const badgeHTML = item.badge ? `<span class="badge">${item.badge}</span>` : '';
+  const controlsHTML = qty > 0
+    ? `<div class="qty-controls"><button class="qty-btn" data-action="minus" data-id="${item.id}"><i class="fas fa-minus" style="font-size:11px"></i></button><span class="qty-val">${qty}</span><button class="qty-btn" data-action="plus" data-id="${item.id}"><i class="fas fa-plus" style="font-size:11px"></i></button></div>`
+    : `<button class="add-btn" data-action="add" data-id="${item.id}"><i class="fas fa-plus mr-1" style="font-size:10px"></i>Tambah</button>`;
+
+  // LOGIKA BARU: Cek apakah ada ID gambar dari Drive, jika tidak ada pakai picsum sebagai cadangan
+  const imgSrc = item.img 
+    ? `https://lh3.googleusercontent.com/d/${item.img}` 
+    : `https://picsum.photos/seed/${item.id}ld/400/300`;
+
+  return `
+    <div class="menu-card" data-item="${item.id}">
+      <div class="card-img">
+        <img src="${imgSrc}" alt="${item.name}" loading="lazy" onerror="this.src='https://picsum.photos/seed/placeholder/400/300'">
+        <div class="overlay"></div>
+        ${badgeHTML}
+      </div>
+      <div class="p-3">
+        <h3 class="text-sm font-bold leading-tight mb-0.5 text-[var(--fg)]">${item.name}</h3>
+        <p class="text-[11px] text-[var(--muted)] font-medium mb-2 leading-snug">${item.desc}</p>
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-black text-[var(--primary)]">${formatRp(item.price)}</span>
+          ${controlsHTML}
+        </div>
+      </div>
+    </div>`;
+}
+
+function attachMenuEvents() {
+  document.querySelectorAll('[data-action]').forEach(btn => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      const action = btn.dataset.action;
+      const id = btn.dataset.id;
+      if (action === 'add' || action === 'plus') {
+        cart[id] = (cart[id] || 0) + 1;
+        showToast('Ditambahkan ke pesanan');
+      } else if (action === 'minus') {
+        cart[id] = Math.max(0, (cart[id] || 0) - 1);
+        if (cart[id] === 0) delete cart[id];
+      }
+      renderMenu();
+      updateCartBar();
+    };
+  });
+}
+
+function filterMenu() {
+  searchQuery = document.getElementById('search-input').value;
+  renderMenu();
+}
+
+function updateCartBar() {
+  const bar = document.getElementById('cart-bar');
+  const count = getCartCount();
+  const total = getCartTotal();
+  if (count > 0) {
+    bar.classList.add('show');
+    document.getElementById('bar-count').textContent = count;
+    document.getElementById('bar-total').textContent = formatRp(total);
+    document.getElementById('bar-items').textContent = `${count} item dipesan`;
+  } else {
+    bar.classList.remove('show');
+  }
+}
+
+/* RENDER: CART */
+function renderCart() {
+  const container = document.getElementById('cart-items-container');
+  document.getElementById('cart-table-info').textContent = `Meja ${tableNum}`;
+
+  const entries = Object.entries(cart).filter(([,q]) => q > 0);
+  if (entries.length === 0) {
+    container.innerHTML = `
+      <div class="text-center py-20">
+        <i class="fas fa-shopping-bag text-5xl text-[var(--border)] mb-4"></i>
+        <p class="text-[var(--muted)] font-medium text-sm mb-4">Belum ada pesanan</p>
+        <button onclick="goToStep('menu')" class="text-[var(--primary)] font-bold text-sm hover:underline cursor-pointer">Pilih Menu <i class="fas fa-arrow-right ml-1"></i></button>
+      </div>`;
+    document.getElementById('cart-footer').style.display = 'none';
+    return;
+  }
+
+  document.getElementById('cart-footer').style.display = 'block';
+container.innerHTML = entries.map(([id, qty]) => {
+  const item = getItemById(id);
+  if (!item) return '';
+
+  // LOGIKA GAMBAR: Gunakan ID dari Google Drive jika ada, jika tidak pakai picsum
+  const imgSrc = item.img 
+    ? `https://lh3.googleusercontent.com/d/${item.img}` 
+    : `https://picsum.photos/seed/${id}ld/200/200`;
+
+  return `
+    <div class="cart-item">
+      <img src="${imgSrc}" alt="${item.name}" class="item-img" onerror="this.src='https://picsum.photos/seed/${id}ld/200/200'">
+      <div class="flex-1 min-w-0">
+        <h4 class="text-sm font-bold text-[var(--fg)] truncate">${item.name}</h4>
+        <p class="text-xs font-medium text-[var(--muted)]">${formatRp(item.price)}</p>
+        <div class="flex items-center justify-between mt-1.5">
+          <div class="qty-controls" style="height:30px;min-width:84px;border-radius:8px">
+            <button class="qty-btn" style="width:30px;height:30px" onclick="updateCart('${id}',-1)"><i class="fas fa-minus" style="font-size:9px"></i></button>
+            <span class="qty-val" style="font-size:12px">${qty}</span>
+            <button class="qty-btn" style="width:30px;height:30px" onclick="updateCart('${id}',1)"><i class="fas fa-plus" style="font-size:9px"></i></button>
+          </div>
+          <span class="text-sm font-black text-[var(--primary)]">${formatRp(item.price * qty)}</span>
+        </div>
+      </div>
+    </div>`;
+}).join('');
+
+  document.getElementById('cart-subtotal').textContent = formatRp(getCartTotal());
+  document.getElementById('cart-total').textContent = formatRp(getCartTotal());
+}
+
+function updateCart(id, delta) {
+  cart[id] = Math.max(0, (cart[id] || 0) + delta);
+  if (cart[id] === 0) delete cart[id];
+  renderCart();
+  updateCartBar();
+}
+
+/* RENDER: PAYMENT */
+function renderPayment() {
+  orderNo = generateOrderNo();
+  const entries = Object.entries(cart).filter(([,q]) => q > 0);
+
+  const summary = document.getElementById('payment-summary');
+  summary.innerHTML = `
+    <div class="flex justify-between items-center mb-3">
+      <span class="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">Ringkasan</span>
+      <span class="text-xs font-bold text-[var(--muted)] bg-[var(--bg)] px-2 py-1 rounded">Meja ${tableNum}</span>
+    </div>
+    ${entries.map(([id, qty]) => {
+      const item = getItemById(id);
+      return `<div class="flex justify-between text-sm py-1.5 font-medium"><span class="text-[var(--fg)]">${item.name} <span class="text-[var(--muted)] ml-1">x${qty}</span></span><span class="font-bold text-[var(--fg)]">${formatRp(item.price * qty)}</span></div>`;
+    }).join('')}
+    <div class="dashed my-2" style="border-top:1px dashed var(--border)"></div>
+    <div class="flex justify-between text-base font-black mt-2 pt-2" style="border-top:1px solid var(--border)"><span class="text-[var(--fg)]">Total Tagihan</span><span class="text-[var(--primary)]">${formatRp(getCartTotal())}</span></div>`;
+
+  const qrEl = document.getElementById('qr-code');
+  qrEl.innerHTML = '';
+  
+  // Data QRIS Statis/Dinamis milik Kedai Lestari Djiwa
+  const qrisData = "00020101021126610014COM.GO-JEK.WWW01189360091435718000230210G5718000230303UMI51440014ID.CO.QRIS.WWW0215ID10254406546020303UMI5204581253033605802ID5925Kedai Lestari Djiwa, LWKW6006MALANG61056514162070703A0163048D84";
+
+  new QRCode(qrEl, { 
+    text: qrisData, 
+    width: 240, 
+    height: 240, 
+    colorDark: '#000000', 
+    colorLight: '#ffffff', 
+    correctLevel: QRCode.CorrectLevel.M 
+  });
+
+  document.getElementById('pay-order-no').textContent = orderNo;
+  document.getElementById('pay-total').textContent = formatRp(getCartTotal());
+}
+
+function confirmPayment() {
+  goToStep('success');
+  renderReceipt();
+}
+
+/* RENDER: RECEIPT */
+function renderReceipt() {
+  const now = new Date();
+  const date = now.toLocaleDateString('id-ID', { day:'2-digit', month:'2-digit', year:'numeric' });
+  const time = now.toLocaleTimeString('id-ID', { hour:'2-digit', minute:'2-digit' });
+  const entries = Object.entries(cart).filter(([,q]) => q > 0);
+  const notes = document.getElementById('order-notes').value.trim();
+
+  const container = document.getElementById('receipt-container');
+  container.innerHTML = `
+    <div class="receipt">
+      <div class="text-center mb-2">
+        <p style="font-size:18px;font-weight:900;letter-spacing:1px;font-family:'Playfair Display',serif">LESTARI DJIWA</p>
+        <p style="font-size:10px;font-weight:700;color:#665D46;letter-spacing:0.5px">TJITA RASA OTENTIK</p>
+      </div>
+      <div class="dashed"></div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:600">
+        <span>No. Order</span><span style="font-weight:900">${orderNo}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:600">
+        <span>Meja</span><span style="font-weight:900">${tableNum}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:11px">
+        <span>Tanggal</span><span>${date}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:11px">
+        <span>Waktu</span><span>${time}</span>
+      </div>
+      ${notes ? `<div style="font-size:11px;margin-top:6px;padding-top:6px;border-top:1px dotted #C4A67A"><strong>Catatan: </strong>${notes}</div>` : ''}
+      <div class="dashed"></div>
+      <div style="font-size:10px;font-weight:900;margin-bottom:6px;text-transform:uppercase;letter-spacing:1px">Daftar Menu</div>
+      ${entries.map(([id, qty], i) => {
+        const item = getItemById(id);
+        const lineTotal = item.price * qty;
+        const nameStr = item.name.length > 20 ? item.name.substring(0,20) + '..' : item.name;
+        return `
+          <div style="display:flex;justify-content:space-between;font-size:11px;padding:2px 0;font-weight:600">
+            <span>${i+1}. ${nameStr}</span><span>x${qty}</span>
+          </div>
+          <div style="text-align:right;font-size:11px;padding-bottom:4px;color:#093A2E;font-weight:900">${formatRp(lineTotal)}</div>`;
+      }).join('')}
+      <div class="dashed"></div>
+      <div style="display:flex;justify-content:space-between;font-size:16px;font-weight:900;color:#093A2E;margin-top:8px">
+        <span>TOTAL</span><span>${formatRp(getCartTotal())}</span>
+      </div>
+      <div class="dashed"></div>
+      <div style="text-align:center;font-size:11px;margin-top:8px;line-height:1.6">
+        <p style="font-weight:900">Terima Kasih!</p>
+        <p style="color:#665D46;font-size:10px;font-weight:600">Silakan tunjukkan struk ini di Kasir</p>
+      </div>
+    </div>`;
+}
+
+function renderReceipt() {
+    const now = new Date();
+    const date = now.toLocaleDateString('id-ID', { day:'2-digit', month:'2-digit', year:'numeric' });
+    const time = now.toLocaleTimeString('id-ID', { hour:'2-digit', minute:'2-digit' });
+    const entries = Object.entries(cart).filter(([,q]) => q > 0);
+    const notes = document.getElementById('order-notes').value.trim();
+
+    // Data lengkap untuk Spreadsheet: NoOrder | Meja | Total | DaftarMenu
+    const orderDataString = `${orderNo}|M${tableNum}|${getCartTotal()}|${entries.map(([id, q]) => `${getItemById(id).name}(${q})`).join(",")}`;
+
+    const container = document.getElementById('receipt-container');
+    
+    container.innerHTML = `
+        <div id="receipt-capture" style="background: white; padding: 25px; width: 350px; margin: auto; font-family: 'Courier New', Courier, monospace; color: black; border: 1px solid #eee;">
+            <div style="text-align: center; margin-bottom: 10px;">
+                <h2 style="margin: 0; font-size: 18px; font-weight: bold;">LESTARI DJIWA</h2>
+                <p style="margin: 0; font-size: 10px;">TJITA RASA OTENTIK</p>
+            </div>
+            
+            <div style="border-top: 1px dashed #000; margin: 10px 0;"></div>
+            
+            <div style="font-size: 11px;">
+                <div>No. Order: <b>${orderNo}</b></div>
+                <div>Meja: ${tableNum} | ${date} ${time}</div>
+            </div>
+
+            <div style="border-top: 1px dashed #000; margin: 10px 0;"></div>
+
+            <div style="font-size: 12px;">
+                ${entries.map(([id, qty]) => {
+                    const item = getItemById(id);
+                    return `<div style="display:flex; justify-content:space-between; margin-bottom: 3px;">
+                        <span>${item.name} x${qty}</span>
+                        <span>${formatRp(item.price * qty)}</span>
+                    </div>`;
+                }).join('')}
+            </div>
+
+            <div style="border-top: 1px dashed #000; margin: 10px 0;"></div>
+
+            <div style="display:flex; justify-content:space-between; font-size: 14px; font-weight: bold;">
+                <span>TOTAL</span>
+                <span>${formatRp(getCartTotal())}</span>
+            </div>
+
+            <!-- BAGIAN QR CODE -->
+            <div style="display: flex; flex-direction: column; align-items: center; margin-top: 20px;">
+                <div id="qrcode-input" style="background: white; padding: 5px;"></div>
+                <p style="font-size: 8px; margin-top: 8px; color: #666; font-weight: bold; text-align: center;">
+                    TUNJUKKAN QR PADA CASHIER
+                </p>
+            </div>
+
+            <div style="border-top: 1px dashed #000; margin: 15px 0 10px 0;"></div>
+            <div style="text-align: center; font-size: 10px;">Terimakasih!</div>
+        </div>
+
+        <div class="mt-6 flex flex-col gap-3 px-4">
+            <button onclick="downloadJPG()" class="w-full bg-green-600 text-white py-3 rounded-xl font-bold flex items-center justify-center gap-2">
+                <i class="fas fa-image"></i> Simpan Struk (JPG)
+            </button>
+        </div>
+    `;
+
+    // GENERATE QR CODE SETELAH RENDER
+    setTimeout(() => {
+        const qrContainer = document.getElementById('qrcode-input');
+        qrContainer.innerHTML = ''; // Bersihkan jika ada isi sebelumnya
+        
+        new QRCode(qrContainer, {
+            text: orderDataString,
+            width: 120,    // Ukuran kotak QR
+            height: 120,
+            colorDark: "#000000",
+            colorLight: "#ffffff",
+            correctLevel: QRCode.CorrectLevel.M
+        });
+    }, 150);
+}
+
+// Fungsi untuk mengunduh struk sebagai Gambar JPG
+function downloadJPG() {
+    const element = document.getElementById('receipt-capture');
+    
+    html2canvas(element, {
+        scale: 3,
+        backgroundColor: "#ffffff",
+        useCORS: true, // WAJIB ADA untuk gambar dari internet
+        allowTaint: true
+    }).then(canvas => {
+        const link = document.createElement('a');
+        link.download = `Struk-${orderNo}.jpg`;
+        link.href = canvas.toDataURL("image/jpeg", 0.9);
+        link.click();
+    }).catch(err => {
+        console.error("Gagal mengunduh gambar:", err);
+        alert("Gagal mengunduh struk. Silakan coba screenshot manual.");
+    });
+}
+
+function goToStep(step) {
+  document.querySelectorAll('.step').forEach(el => el.classList.remove('active'));
+  const target = document.getElementById('step-' + step);
+  if (target) {
+    target.classList.add('active');
+    target.scrollTop = 0;
+  }
+
+  if (step === 'cart') renderCart();
+  if (step === 'payment') renderPayment();
+
+  const bar = document.getElementById('cart-bar');
+  if (step !== 'menu') bar.classList.remove('show');
+  else updateCartBar();
+}
+
+function finishOrder() {
+  cart = {};
+  orderNo = '';
+  searchQuery = '';
+  document.getElementById('search-input').value = '';
+  document.getElementById('order-notes').value = '';
+  activeCat = 'nasi_kemangi';
+  renderCatTabs();
+  renderMenu();
+  updateCartBar();
+  goToStep('menu');
+}
+
+function init() {
+  renderCatTabs();
+  renderMenu();
+  updateCartBar();
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
